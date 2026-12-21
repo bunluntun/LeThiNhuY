@@ -1,0 +1,103 @@
+@model List<TOEIC.Exams.Dto.ExamListDto>
+@{
+    Layout = "~/Views/Shared/_ToeicLayout.cshtml";
+    ViewBag.Title = "Quản lý đề thi TOEIC Reading";
+    ViewBag.ActiveNav = "Exams";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Quản lý đề thi TOEIC Reading</h2>
+        <p class="text-muted mb-0 small">Import file Word (.docx), rà soát chính tả, xuất bản ca thi và xem thống kê kết quả.</p>
+    </div>
+    <a href="@Url.Action("Upload", "Exams")" class="btn btn-primary px-3 py-2">
+        <i class="fa-solid fa-cloud-arrow-up me-2"></i>Import đề thi (.docx)
+    </a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-center gap-2">
+        <i class="fa-solid fa-circle-check"></i>
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+
+<div class="card-modern overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">#</th>
+                    <th>Tên đề thi</th>
+                    <th class="text-center">Thời gian</th>
+                    <th class="text-center">Số câu</th>
+                    <th class="text-center">Lượt thi</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end pe-4">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model == null || Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-5">
+                            <i class="fa-regular fa-folder-open fa-2x mb-2 d-block text-secondary"></i>
+                            Chưa có đề thi nào. Hãy bấm <strong>Import đề thi (.docx)</strong> để tải lên.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    int idx = 1;
+                    foreach (var exam in Model)
+                    {
+                        <tr>
+                            <td class="ps-4 fw-semibold text-muted">@(idx++)</td>
+                            <td>
+                                <div class="fw-semibold text-dark">@exam.Title</div>
+                                <div class="small text-muted">@exam.Description</div>
+                            </td>
+                            <td class="text-center">@exam.DurationMinutes phút</td>
+                            <td class="text-center fw-semibold">@exam.TotalQuestions</td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill bg-info-subtle text-info-emphasis px-3">@exam.AttemptCount</span>
+                            </td>
+                            <td class="text-center">
+                                @if (exam.IsPublished)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">Đang mở thi</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary px-3 py-2">Bản nháp</span>
+                                }
+                            </td>
+                            <td class="text-end pe-4">
+                                <a href="@Url.Action("Preview", "Exams", new { id = exam.Id })" class="btn btn-sm btn-outline-primary me-1">
+                                    <i class="fa-solid fa-eye me-1"></i>Xem/Sửa
+                                </a>
+                                <a href="@Url.Action("Statistics", "Exams", new { id = exam.Id })" class="btn btn-sm btn-outline-info me-1">
+                                    <i class="fa-solid fa-chart-column me-1"></i>Thống kê
+                                </a>
+                                <form asp-action="TogglePublish" asp-route-id="@exam.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm @(exam.IsPublished ? "btn-warning" : "btn-success") me-1">
+                                        <i class="fa-solid @(exam.IsPublished ? "fa-pause" : "fa-play") me-1"></i>
+                                        @(exam.IsPublished ? "Tạm dừng" : "Xuất bản")
+                                    </button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@exam.Id" method="post" class="d-inline" onsubmit="return confirm('Bạn chắc chắn muốn xóa đề thi này?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

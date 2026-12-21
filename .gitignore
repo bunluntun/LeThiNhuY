@@ -1,0 +1,24 @@
+# .NET / Visual Studio
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.suo
+*.log
+
+# Node / Frontend build
+**/node_modules/
+**/wwwroot/libs/
+
+# Flutter / Dart
+frontend/.dart_tool/
+frontend/.flutter-plugins*
+frontend/.packages
+frontend/build/
+frontend/android/.gradle/
+frontend/android/local.properties
+
+# OS / Temp
+.DS_Store
+Thumbs.db
+~$*.docx

@@ -1,0 +1,151 @@
+@model TOEIC.Exams.Dto.ExamDetailDto
+@{
+    Layout = "~/Views/Shared/_ToeicLayout.cshtml";
+    ViewBag.Title = "Xem trước & Chỉnh sửa: " + Model.Title;
+    ViewBag.ActiveNav = "Exams";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-2">@Model.Title</h2>
+        <div class="d-flex gap-2">
+            <span class="badge bg-primary-subtle text-primary px-3 py-2">@Model.DurationMinutes phút</span>
+            <span class="badge bg-secondary-subtle text-dark px-3 py-2">@Model.TotalQuestions câu hỏi</span>
+            <span class="badge @(Model.IsPublished ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis") px-3 py-2">
+                @(Model.IsPublished ? "Đã xuất bản" : "Chưa xuất bản")
+            </span>
+        </div>
+    </div>
+    <a href="@Url.Action("Index", "Exams")" class="btn btn-outline-secondary">
+        <i class="fa-solid fa-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+@if (Model.StandaloneQuestions.Any())
+{
+    <div class="card-modern p-4 mb-4">
+        <h5 class="fw-bold text-primary mb-3"><i class="fa-solid fa-list-check me-2"></i>PART 5 — Câu hỏi độc lập (@Model.StandaloneQuestions.Count câu)</h5>
+        @foreach (var q in Model.StandaloneQuestions)
+        {
+            <div class="border rounded-3 p-3 mb-3 question-card bg-white" data-question-id="@q.Id">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div class="flex-grow-1">
+                        <label class="fw-bold small text-primary mb-1">Câu @q.QuestionNumber</label>
+                        <input type="text" class="form-control q-content" value="@q.Content" />
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary btn-save-q mt-4">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu
+                    </button>
+                </div>
+                <div class="row g-2 mt-2">
+                    @foreach (var opt in q.Options)
+                    {
+                        <div class="col-md-6">
+                            <div class="input-group input-group-sm opt-row" data-opt-id="@opt.Id" data-opt-label="@opt.Label">
+                                <span class="input-group-text">
+                                    <input type="radio" name="correct_@q.Id" class="form-check-input mt-0 me-2 opt-correct" @(opt.IsCorrect ? "checked" : "") />
+                                    <strong>@opt.Label</strong>
+                                </span>
+                                <input type="text" class="form-control opt-content" value="@opt.Content" />
+                            </div>
+                        </div>
+                    }
+                </div>
+                <input type="text" class="form-control form-control-sm q-hint mt-2" placeholder="Gợi ý / giải thích..." value="@q.Hint" />
+            </div>
+        }
+    </div>
+}
+
+@foreach (var part in Model.Passages.GroupBy(p => p.PartNumber).OrderBy(g => g.Key))
+{
+    <div class="card-modern p-4 mb-4">
+        <h5 class="fw-bold text-info-emphasis mb-3"><i class="fa-solid fa-book-open-reader me-2"></i>PART @part.Key — Nhóm bài đọc (@part.Count() đoạn)</h5>
+        @foreach (var p in part)
+        {
+            <div class="border rounded-3 p-3 mb-4 bg-light passage-card" data-passage-id="@p.Id">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <input type="text" class="form-control form-control-sm fw-bold p-title" value="@p.Title" />
+                    <button type="button" class="btn btn-sm btn-info text-white btn-save-p text-nowrap">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu bài đọc
+                    </button>
+                </div>
+                <textarea class="form-control mb-3 p-content" rows="5">@p.ContentHtml</textarea>
+
+                @foreach (var q in p.Questions)
+                {
+                    <div class="border rounded-3 bg-white p-3 mb-2 question-card" data-question-id="@q.Id">
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+                            <div class="flex-grow-1">
+                                <label class="fw-bold small text-primary mb-1">Câu @q.QuestionNumber</label>
+                                <input type="text" class="form-control form-control-sm q-content" value="@q.Content" />
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary btn-save-q mt-4">
+                                <i class="fa-solid fa-floppy-disk me-1"></i>Lưu
+                            </button>
+                        </div>
+                        <div class="row g-2 mt-2">
+                            @foreach (var opt in q.Options)
+                            {
+                                <div class="col-md-6">
+                                    <div class="input-group input-group-sm opt-row" data-opt-id="@opt.Id" data-opt-label="@opt.Label">
+                                        <span class="input-group-text">
+                                            <input type="radio" name="correct_@q.Id" class="form-check-input mt-0 me-2 opt-correct" @(opt.IsCorrect ? "checked" : "") />
+                                            <strong>@opt.Label</strong>
+                                        </span>
+                                        <input type="text" class="form-control opt-content" value="@opt.Content" />
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <input type="text" class="form-control form-control-sm q-hint mt-2" placeholder="Gợi ý / giải thích..." value="@q.Hint" />
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@section scripts {
+<script>
+    document.querySelectorAll('.btn-save-q').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const card = this.closest('.question-card');
+            const payload = {
+                id: parseInt(card.dataset.questionId),
+                content: card.querySelector('.q-content').value,
+                hint: card.querySelector('.q-hint').value,
+                options: Array.from(card.querySelectorAll('.opt-row')).map(row => ({
+                    id: parseInt(row.dataset.optId),
+                    label: row.dataset.optLabel,
+                    content: row.querySelector('.opt-content').value,
+                    isCorrect: row.querySelector('.opt-correct').checked
+                }))
+            };
+            const resp = await fetch('@Url.Action("UpdateQuestion", "Exams")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            showToast(resp.ok ? 'Đã lưu câu hỏi thành công!' : 'Lỗi khi lưu câu hỏi.', resp.ok ? 'success' : 'danger');
+        });
+    });
+
+    document.querySelectorAll('.btn-save-p').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const card = this.closest('.passage-card');
+            const payload = {
+                id: parseInt(card.dataset.passageId),
+                title: card.querySelector('.p-title').value,
+                contentHtml: card.querySelector('.p-content').value
+            };
+            const resp = await fetch('@Url.Action("UpdatePassage", "Exams")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            showToast(resp.ok ? 'Đã lưu bài đọc thành công!' : 'Lỗi khi lưu bài đọc.', resp.ok ? 'success' : 'danger');
+        });
+    });
+</script>
+}
